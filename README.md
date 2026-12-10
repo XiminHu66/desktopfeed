@@ -4,7 +4,7 @@
 Windows 桌面侧栏。默认靠右，宽 348 像素。拖动标题区移动窗口，双击吸附，拖边缘调宽，在菜单切换置顶或退出。日期提醒按日历显示，常驻便签会保留到下次启动。
 
 ## 安装和使用
-Windows 10/11 x64，需可用的 OpenGL 图形驱动。将 ZIP 完整解压到可写目录，打开 DesktopFeed.exe，无需管理员权限。此候选程序未签名。样例行情离线可读，固定时间为 2026-12-09 16:00 ET。表格中的百分比相对昨收。菜单的设置可切换至 Twelve Data，并填写自己的 API key；其数据权限、延迟和配额依订阅而定。天气默认关闭，设置位置后才向 Open-Meteo 请求预报。
+Windows 10/11 x64，需支持 OpenGL 2.0 或更高版本的图形驱动。将 ZIP 完整解压到可写目录，打开 DesktopFeed.exe，无需管理员权限。v0.5.0 发行包未签名。若双击后立即退出，先更新显卡驱动；无硬件加速的 Windows 虚拟机需要单独提供兼容的 OpenGL 实现。发行包已在使用 Mesa 软件 OpenGL 的 Windows runner 上验证窗口可响应。样例行情离线可读，固定时间为 2026-12-09 16:00 ET。表格中的百分比相对昨收。菜单的设置可切换至 Twelve Data，并填写自己的 API key；其数据权限、延迟和配额依订阅而定。天气默认关闭，设置位置后才向 Open-Meteo 请求预报。
 
 ## 设置、迁移与恢复
 设置和缓存独立存于 `%LOCALAPPDATA%\DesktopFeedPublic`，程序可移动，数据按 Windows 用户保存。密钥在该用户的 DPAPI 保护下保存。迁移前退出两个程序，备份公开版数据目录。运行 `py import_settings.py "$env:LOCALAPPDATA\DesktopFeed\settings-v1.json"` 可复制迁移自选、提醒、便签和窗口布局；相同输入可重复导入，覆盖前保留带时间戳的备份。重新录入 API 密钥。旧行情缓存应由新数据源重新建立。
