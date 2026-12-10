@@ -1,0 +1,38 @@
+[
+  {
+    "symbol": "SPY",
+    "open": 120,
+    "previous": 121,
+    "price": 123
+  },
+  {
+    "symbol": "QQQ",
+    "open": 98,
+    "previous": 99,
+    "price": 96
+  },
+  {
+    "symbol": "DIA",
+    "open": 84,
+    "previous": 85,
+    "price": 87
+  },
+  {
+    "symbol": "IWM",
+    "open": 66,
+    "previous": 67,
+    "price": 64
+  },
+  {
+    "symbol": "BND",
+    "open": 74,
+    "previous": 75,
+    "price": 77
+  },
+  {
+    "symbol": "GLD",
+    "open": 135,
+    "previous": 136,
+    "price": 133
+  }
+]
