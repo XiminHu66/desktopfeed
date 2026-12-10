@@ -1,0 +1,44 @@
+name: Portable ZIP
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Release DesktopFeed"]
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download and verify the published ZIP
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh release download --repo "$env:GITHUB_REPOSITORY" --pattern 'DesktopFeed-Windows-x64.zip' --pattern 'SHA256SUMS.txt'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $line = Get-Content SHA256SUMS.txt | Where-Object { $_ -match '  DesktopFeed-Windows-x64.zip$' }
+          $actual = (Get-FileHash DesktopFeed-Windows-x64.zip).Hash
+          if ($actual -ne $line.Split(' ')[0]) { throw 'ZIP checksum mismatch' }
+          Expand-Archive DesktopFeed-Windows-x64.zip '便携 测试'
+      - name: Check launch and window response
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Resolve-Path '便携 测试/DesktopFeed/DesktopFeed.exe').Path
+          $p = Start-Process -FilePath $exe -PassThru
+          try {
+            for ($i=0; $i -lt 20; $i++) {
+              Start-Sleep -Seconds 1
+              $p.Refresh()
+              if ($p.HasExited) { throw "Application exited with $($p.ExitCode)" }
+              if ($p.MainWindowHandle -ne 0 -and $p.Responding) { break }
+            }
+            if ($p.MainWindowHandle -eq 0 -or !$p.Responding) { throw 'No responsive native window' }
+            "Windows runner: responsive window; initial working set $([int]($p.WorkingSet64/1MB)) MiB" >> $env:GITHUB_STEP_SUMMARY
+          } finally {
+            if (!$p.HasExited) { $null = $p.CloseMainWindow(); if (!$p.WaitForExit(3000)) { $p.Kill() } }
+          }
