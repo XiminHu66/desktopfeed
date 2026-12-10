@@ -1,5 +1,8 @@
 name: Portable ZIP
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/portable.yml']
   workflow_dispatch:
   workflow_run:
     workflows: ["Release DesktopFeed"]
@@ -8,7 +11,7 @@ permissions:
   contents: read
 jobs:
   smoke:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: windows-latest
     timeout-minutes: 5
     steps:
@@ -24,17 +27,36 @@ jobs:
           $actual = (Get-FileHash DesktopFeed-Windows-x64.zip).Hash
           if ($actual -ne $line.Split(' ')[0]) { throw 'ZIP checksum mismatch' }
           Expand-Archive DesktopFeed-Windows-x64.zip '便携 测试'
+      - name: Install a software OpenGL driver for the hosted VM
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-mesa
+          path-type: minimal
       - name: Check launch and window response
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $exe = (Resolve-Path '便携 测试/DesktopFeed/DesktopFeed.exe').Path
-          $p = Start-Process -FilePath $exe -PassThru
+          $log = Join-Path $env:RUNNER_TEMP 'desktopfeed-startup.txt'
+          $p = Start-Process -FilePath $exe -PassThru -RedirectStandardError $log
+          Start-Sleep -Seconds 3
+          if ($p.HasExited) {
+            Get-Content $log
+            if ($p.ExitCode -eq 0) { throw 'Window closed before smoke test' }
+            $mesa = (Get-ChildItem -Path D:/a/_temp/msys*,C:/msys64 -Filter opengl32.dll -Recurse -ErrorAction SilentlyContinue | Where-Object FullName -match 'ucrt64' | Select-Object -First 1)
+            if (!$mesa) { throw 'Software OpenGL runtime unavailable' }
+            Copy-Item $mesa.FullName (Split-Path $exe)
+            $env:PATH = "$($mesa.DirectoryName);$env:PATH"
+            $env:GALLIUM_DRIVER = 'llvmpipe'
+            "The clean hosted VM needed Mesa software OpenGL." >> $env:GITHUB_STEP_SUMMARY
+            $p = Start-Process -FilePath $exe -PassThru -RedirectStandardError $log
+          }
           try {
             for ($i=0; $i -lt 20; $i++) {
               Start-Sleep -Seconds 1
               $p.Refresh()
-              if ($p.HasExited) { throw "Application exited with $($p.ExitCode)" }
+              if ($p.HasExited) { Get-Content $log; throw "Application exited with $($p.ExitCode)" }
               if ($p.MainWindowHandle -ne 0 -and $p.Responding) { break }
             }
             if ($p.MainWindowHandle -eq 0 -or !$p.Responding) { throw 'No responsive native window' }
