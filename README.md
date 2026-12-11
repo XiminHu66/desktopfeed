@@ -1,25 +1,61 @@
 # DesktopFeed
-[交互预览](https://ximinhu66.github.io/desktopfeed/) · [Windows x64 下载](https://github.com/XiminHu66/desktopfeed/releases/download/v0.5.0/DesktopFeed-Windows-x64.zip)
 
-Windows 桌面侧栏。默认靠右，宽 348 像素。拖动标题区移动窗口，双击吸附，拖边缘调宽，在菜单切换置顶或退出。日期提醒按日历显示，常驻便签会保留到下次启动。
+[English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-## 安装和使用
-Windows 10/11 x64，需支持 OpenGL 2.0 或更高版本的图形驱动。将 ZIP 完整解压到可写目录，打开 DesktopFeed.exe，无需管理员权限。v0.5.0 发行包未签名。若双击后立即退出，先更新显卡驱动；无硬件加速的 Windows 虚拟机需要单独提供兼容的 OpenGL 实现。发行包已在使用 Mesa 软件 OpenGL 的 Windows runner 上验证窗口可响应。样例行情离线可读，固定时间为 2026-12-09 16:00 ET。表格中的百分比相对昨收。菜单的设置可切换至 Twelve Data，并填写自己的 API key；其数据权限、延迟和配额依订阅而定。天气默认关闭，设置位置后才向 Open-Meteo 请求预报。
+A portable Windows sidebar for dated reminders, a persistent note, watchlist quotes and optional weather. It opens at the right edge of the screen, 348 pixels wide. The interface is in Chinese.
 
-## 设置、迁移与恢复
-设置和缓存独立存于 `%LOCALAPPDATA%\DesktopFeedPublic`，程序可移动，数据按 Windows 用户保存。密钥在该用户的 DPAPI 保护下保存。迁移前退出两个程序，备份公开版数据目录。运行 `py import_settings.py "$env:LOCALAPPDATA\DesktopFeed\settings-v1.json"` 可复制迁移自选、提醒、便签和窗口布局；相同输入可重复导入，覆盖前保留带时间戳的备份。重新录入 API 密钥。旧行情缓存应由新数据源重新建立。
+[Windows download](https://github.com/XiminHu66/desktopfeed/releases/latest) · [Interactive browser demo](https://ximinhu66.github.io/desktopfeed/) · [Windows recording (6 s)](https://ximinhu66.github.io/desktopfeed/sidebar.mp4)
 
-关闭程序并复制整个数据目录即可备份。退出后覆盖回相同目录即可恢复。文件更新先写临时文件，再原子替换；读取损坏时尝试 .bak。卸载时先关闭开机启动，退出，删除解压目录。若需清除数据，再删除上述用户数据目录。
+![Browser preview with a reminder, note and sample watchlist](evidence/demo-1280.png)
 
-## 构建和更新
-安装 Rustup 及 Visual Studio 2022 C++ Desktop 工作负载和 Windows SDK，在仓库根目录执行：
+## Start on Windows
+
+1. Use Windows 10 or 11 x64 with an OpenGL 2.0-capable graphics driver. Open **Windows download** above and choose `DesktopFeed-Windows-x64.zip` under **Assets**.
+2. Extract the whole ZIP to a writable folder and launch `DesktopFeed.exe` inside it. Administrator access is unnecessary. Version 0.5.0 is unsigned.
+3. Drag the title bar to move the sidebar, double-click the title bar to dock it and drag an edge to change its width. Use the pin control to keep it above other windows.
+4. To try the layout before downloading, open the browser demo. Change the panel width, add a reminder or type a note. Demo edits stay in that browser. The linked recording shows the native window controls.
+
+## Set up your first day
+
+1. **Schedule a reminder.** From **菜单 → 本地日历** (menu → calendar), choose the date, add the reminder, enter its title and select **保存提醒**. Return to that date to see it. Use **全部提醒** to review tasks across dates.
+2. **Keep a note.** Click the **常驻便签** field on the sidebar and type a note. It persists across dates and launches.
+3. **Connect quotes.** The default offline sample is dated 2026-12-09, 16:00 ET. For your own watchlist, open **菜单 → 窗口与数据设置**, select **Twelve Data**, enter your API key and click **保存密钥**. Enter a symbol and choose **加入自选**. Check the source and last successful fetch before reading a price. Percentage change is relative to the previous close. Provider coverage, delay and quotas depend on your plan.
+4. **Enable weather.** In **菜单 → 天气设置**, choose a city preset or enter a city name, latitude and longitude. Confirm with **确认启用天气**. Weather is off by default; enabling it requests a forecast from Open-Meteo.
+
+## Update, back up or migrate
+
+**Update.** Use **菜单 → 检查更新** for stable releases. For a manual upgrade, exit the app and extract the new ZIP into a separate folder. Keep the old folder and a data backup for rollback.
+
+**Back up.** Exit the app, paste `%LOCALAPPDATA%\DesktopFeedPublic` into the File Explorer address bar and copy the entire directory. To restore, exit and copy the backup to the same location. The API key is protected by Windows DPAPI for the current user. Enter it again after moving to another account or PC.
+
+**Import legacy DesktopFeed settings.** With both apps closed and your public-edition data backed up, open PowerShell in the folder containing `import_settings.py`. With Python installed, run the command below to copy watchlist, reminders, note and layout. Re-enter the provider key and fetch quotes again.
+
 ```powershell
+py import_settings.py "$env:LOCALAPPDATA\DesktopFeed\settings-v1.json"
+```
+
+## Troubleshooting
+
+**Window closes immediately.** Confirm you extracted the ZIP and update the graphics driver. A Windows VM needs a working OpenGL implementation.
+
+**Quotes look stale.** Check the selected provider, key, last successful fetch and quota. **菜单 → 数据来源与记录** shows source information.
+
+**Uninstall.** Disable launch at startup in settings, exit and remove the extracted folder. Keep the user data directory if you want to preserve your reminders and notes.
+
+## Build and test on Windows
+
+Install Git, rustup, Visual Studio 2022 Desktop development with C++, the Windows SDK and Python 3.11+. In PowerShell run the following. The final command prints the checksum of your local package.
+
+```powershell
+git clone https://github.com/XiminHu66/desktopfeed.git
+cd desktopfeed
 cargo test --locked
 cargo build --release --locked
-python package.py target/release/desktop-feed.exe release
+py -m unittest test_migration
+py package.py target/release/desktop-feed.exe release
 Get-FileHash release/DesktopFeed-Windows-x64.zip -Algorithm SHA256
 ```
-打包需要 Python 3.11+。工具链和依赖分别固定在 rust-toolchain.toml 与 Cargo.lock。菜单可手动检查此仓库的稳定 Release；更新前检查 HTTPS 来源、体积及 GitHub 提供的 SHA-256，再由更新进程替换。手动升级时退出程序并另行解压新版，保留原目录。回滚时运行保留的上一版并恢复升级前的数据备份。首次公开发行尚无既有公开版可回退。
 
-## 浏览器预览
-运行 `python -m http.server 8000 --directory web`。示例数据仅存于浏览器本地，预览支持改宽、提醒、编辑便签、断网模拟和重置。Pages 发布源设为 GitHub Actions；推送 main 运行网页测试和部署，v0.5.0 标签触发 Windows 发行构建。发布前用普通 Windows 用户在双屏 100% / 150% DPI 测试，并记录 30 分钟空载和两天常驻的资源数据。候选版实测记录见 evidence。
+To run the browser preview locally, use `py -m http.server 8000 --directory web` and open <http://localhost:8000>.
+
+[Release notes](CHANGELOG.md) · [Apache License 2.0](LICENSE) · [Third-party notices](NOTICE.md)
